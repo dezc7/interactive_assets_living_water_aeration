@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algae Reduction Timeline Animation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Roboto Condensed', sans-serif;
+            background: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .animation-container {
+            width: 100%;
+            max-width: 600px;
+            height: 400px;
+            background: #131921;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .pond-view {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #2a5f3e, #1a3d2e);
+        }
+        
+        .water {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .algae-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 1;
+            transition: opacity 1s ease;
+        }
+        
+        .algae-particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(46, 125, 50, 0.7);
+            animation: float 8s infinite ease-in-out;
+        }
+        
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle, rgba(31, 109, 255, 0.8), rgba(31, 109, 255, 0.4));
+            border-radius: 50%;
+            animation: rise 4s infinite linear;
+            opacity: 0;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
+            25% { transform: translateY(-10px) translateX(5px) rotate(90deg); }
+            50% { transform: translateY(5px) translateX(-5px) rotate(180deg); }
+            75% { transform: translateY(-5px) translateX(3px) rotate(270deg); }
+        }
+        
+        @keyframes rise {
+            0% {
+                bottom: -20px;
+                opacity: 0;
+                transform: translateX(0) scale(0.5);
+            }
+            10% {
+                opacity: 1;
+                transform: translateX(2px) scale(1);
+            }
+            50% {
+                transform: translateX(-2px) scale(1.1);
+            }
+            90% {
+                opacity: 1;
+                transform: translateX(1px) scale(0.9);
+            }
+            100% {
+                bottom: 320px;
+                opacity: 0;
+                transform: translateX(-1px) scale(0.3);
+            }
+        }
+        
+        .timeline {
+            height: 60px;
+            background: #131921;
+            border-top: 2px solid #1F6DFF;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            position: relative;
+        }
+        
+        .timeline-track {
+            flex: 1;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            position: relative;
+        }
+        
+        .timeline-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #1F6DFF, #4CAF50);
+            border-radius: 2px;
+            width: 0;
+            transition: width 1s ease;
+        }
+        
+        .timeline-markers {
+            position: absolute;
+            top: -20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .marker {
+            color: rgba(255,255,255,0.6);
+            font-size: 11px;
+            font-weight: 700;
+        }
+        
+        .marker.active {
+            color: #1F6DFF;
+        }
+        
+        .info-panel {
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            right: 20px;
+            background: rgba(19, 25, 33, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .week-indicator {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1F6DFF;
+        }
+        
+        .phosphorus-level {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .phosphorus-bar {
+            width: 100px;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .phosphorus-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff5252, #ffc107, #4CAF50);
+            transition: width 1s ease;
+            width: 100%;
+        }
+        
+        .visibility-text {
+            font-size: 14px;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .play-pause {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(19, 25, 33, 0.8);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.3s ease, background 0.3s ease;
+            z-index: 10;
+        }
+        
+        .play-pause:hover {
+            transform: scale(1.1);
+            background: rgba(31, 109, 255, 0.8);
+        }
+        
+        .play-pause::before {
+            content: '▶';
+            color: white;
+            font-size: 16px;
+            margin-left: 2px;
+        }
+        
+        .play-pause.playing::before {
+            content: '❚❚';
+            margin-left: 0;
+            letter-spacing: -2px;
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            .bubble,
+            .algae-particle {
+                animation: none;
+            }
+            
+            .water,
+            .algae-particles,
+            .timeline-progress,
+            .phosphorus-fill {
+                transition: none;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .animation-container {
+                height: 350px;
+            }
+            
+            .pond-view {
+                height: 250px;
+            }
+            
+            .info-panel {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="animation-container" role="img" aria-label="8-week animation showing progressive algae reduction in aerated pond, from green murky water to clear blue">
+        <div class="play-pause playing" id="playPause" aria-label="Pause animation"></div>
+        
+        <div class="pond-view">
+            <div class="water" id="water"></div>
+            <div class="algae-particles" id="algaeContainer"></div>
+            <div id="bubbleContainer"></div>
+        </div>
+        
+        <div class="info-panel">
+            <div>
+                <div class="week-indicator" id="weekIndicator">Week 0</div>
+                <div class="visibility-text" id="visibilityText">Visibility: 6 inches</div>
+            </div>
+            <div class="phosphorus-level">
+                <span style="font-size: 12px; color: rgba(255,255,255,0.6);">Phosphorus Level</span>
+                <div class="phosphorus-bar">
+                    <div class="phosphorus-fill" id="phosphorusFill"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="timeline">
+            <div class="timeline-track">
+                <div class="timeline-progress" id="timelineProgress"></div>
+                <div class="timeline-markers">
+                    <span class="marker active">W0</span>
+                    <span class="marker">W1</span>
+                    <span class="marker">W2</span>
+                    <span class="marker">W3</span>
+                    <span class="marker">W4</span>
+                    <span class="marker">W5</span>
+                    <span class="marker">W6</span>
+                    <span class="marker">W7</span>
+                    <span class="marker">W8</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const weekData = [
+            { week: 0, visibility: '6 inches', waterColor: 'linear-gradient(to bottom, #2e7d32, #1b5e20)', algaeOpacity: 0.9, phosphorus: 100, bubbles: 0 },
+            { week: 1, visibility: '8 inches', waterColor: 'linear-gradient(to bottom, #388e3c, #2e7d32)', algaeOpacity: 0.8, phosphorus: 90, bubbles: 3 },
+            { week: 2, visibility: '12 inches', waterColor: 'linear-gradient(to bottom, #43a047, #388e3c)', algaeOpacity: 0.65, phosphorus: 75, bubbles: 5 },
+            { week: 3, visibility: '18 inches', waterColor: 'linear-gradient(to bottom, #4db052, #43a047)', algaeOpacity: 0.5, phosphorus: 60, bubbles: 7 },
+            { week: 4, visibility: '2 feet', waterColor: 'linear-gradient(to bottom, #5bc05f, #4db052)', algaeOpacity: 0.35, phosphorus: 45, bubbles: 8 },
+            { week: 5, visibility: '3 feet', waterColor: 'linear-gradient(to bottom, #42a5f5, #1e88e5)', algaeOpacity: 0.25, phosphorus: 35, bubbles: 9 },
+            { week: 6, visibility: '4 feet', waterColor: 'linear-gradient(to bottom, #2196f3, #1976d2)', algaeOpacity: 0.15, phosphorus: 25, bubbles: 10 },
+            { week: 7, visibility: '5 feet', waterColor: 'linear-gradient(to bottom, #1e88e5, #1565c0)', algaeOpacity: 0.08, phosphorus: 15, bubbles: 10 },
+            { week: 8, visibility: 'Crystal Clear', waterColor: 'linear-gradient(to bottom, #1F6DFF, #1565c0)', algaeOpacity: 0, phosphorus: 5, bubbles: 10 }
+        ];
+        
+        let currentWeek = 0;
+        let isPlaying = true;
+        let animationInterval;
+        
+        const water = document.getElementById('water');
+        const algaeContainer = document.getElementById('algaeContainer');
+        const bubbleContainer = document.getElementById('bubbleContainer');
+        const weekIndicator = document.getElementById('weekIndicator');
+        const visibilityText = document.getElementById('visibilityText');
+        const phosphorusFill = document.getElementById('phosphorusFill');
+        const timelineProgress = document.getElementById('timelineProgress');
+        const playPause = document.getElementById('playPause');
+        const markers = document.querySelectorAll('.marker');
+        
+        // Create algae particles
+        function createAlgaeParticles() {
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'algae-particle';
+                particle.style.width = Math.random() * 20 + 10 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (Math.random() * 4 + 6) + 's';
+                algaeContainer.appendChild(particle);
+            }
+        }
+        
+        // Create bubbles
+        function createBubbles(count) {
+            bubbleContainer.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.style.left = Math.random() * 100 + '%';
+                bubble.style.animationDelay = Math.random() * 4 + 's';
+                bubble.style.animationDuration = (Math.random() * 2 + 3) + 's';
+                bubbleContainer.appendChild(bubble);
+            }
+        }
+        
+        // Update animation frame
+        function updateFrame(week) {
+            const data = weekData[week];
+            
+            water.style.background = data.waterColor;
+            algaeContainer.style.opacity = data.algaeOpacity;
+            weekIndicator.textContent = `Week ${data.week}`;
+            visibilityText.textContent = `Visibility: ${data.visibility}`;
+            phosphorusFill.style.width = data.phosphorus + '%';
+            timelineProgress.style.width = (week / 8) * 100 + '%';
+            
+            createBubbles(data.bubbles);
+            
+            // Update markers
+            markers.forEach((marker, index) => {
+                marker.classList.toggle('active', index <= week);
+            });
+        }
+        
+        // Animation loop
+        function animate() {
+            currentWeek = (currentWeek + 1) % 9;
+            updateFrame(currentWeek);
+        }
+        
+        // Play/Pause functionality
+        playPause.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playPause.classList.toggle('playing', isPlaying);
+            playPause.setAttribute('aria-label', isPlaying ? 'Pause animation' : 'Play animation');
+            
+            if (isPlaying) {
+                animationInterval = setInterval(animate, 1500);
+            } else {
+                clearInterval(animationInterval);
+            }
+        });
+        
+        // Initialize
+        createAlgaeParticles();
+        updateFrame(0);
+        
+        // Start animation
+        if (isPlaying) {
+            animationInterval = setInterval(animate, 1500);
+        }
+        
+        // Click to show details
+        document.querySelector('.animation-container').addEventListener('click', (e) => {
+            if (e.target === playPause || e.target.parentElement === playPause) return;
+            
+            // Optional: Add detailed overlay functionality here
+            console.log(`Current Week: ${currentWeek}`, weekData[currentWeek]);
+        });
+        
+        // Respect reduced motion preference
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            isPlaying = false;
+            clearInterval(animationInterval);
+            playPause.classList.remove('playing');
+        }
+    </script>
+</body>
+</html>
